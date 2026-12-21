@@ -2,7 +2,17 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, GitCompare, Loader2, Play } from "lucide-react";
+import { useState } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
+
+interface CampaignOption {
+  id: string;
+  status: string;
+  passedChecks: number;
+  totalChecks: number;
+  startedAt: string;
+  serverVersion: { versionName: string; server: { name: string } };
+}
 
 interface ComparisonRow {
   id: string;
@@ -28,9 +38,46 @@ interface ComparisonRow {
 
 export default function ComparisonsPage() {
   const qc = useQueryClient();
+  const [baselineId, setBaselineId] = useState("");
+  const [candidateId, setCandidateId] = useState("");
+
   const { data, isLoading } = useQuery<{ comparisons: ComparisonRow[] }>({
     queryKey: ["comparisons"],
     queryFn: async () => (await fetch("/api/comparisons")).json(),
+  });
+
+  const { data: campaignsData } = useQuery<{ campaigns: CampaignOption[] }>({
+    queryKey: ["campaigns"],
+    queryFn: async () => (await fetch("/api/campaigns")).json(),
+  });
+
+  const completedCampaigns = (campaignsData?.campaigns ?? []).filter(
+    (c) => c.status === "COMPLETED"
+  );
+  const selectedBaseline = baselineId || completedCampaigns[1]?.id || completedCampaigns[0]?.id || "";
+  const selectedCandidate = candidateId || completedCampaigns[0]?.id || "";
+
+  const compareCustom = useMutation({
+    mutationFn: async () => {
+      if (!selectedBaseline || !selectedCandidate) {
+        throw new Error("Run at least two validation campaigns first to compare them.");
+      }
+      if (selectedBaseline === selectedCandidate) {
+        throw new Error("Select two different campaigns to compare.");
+      }
+      const res = await fetch("/api/comparisons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          baselineCampaignId: selectedBaseline,
+          candidateCampaignId: selectedCandidate,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Comparison failed");
+      return json;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["comparisons"] }),
   });
 
   const demoAudit = useMutation({
@@ -90,6 +137,67 @@ export default function ComparisonsPage() {
         <div className="alert-danger rounded-2xl border px-4 py-3 text-sm">
           {(demoAudit.error as Error).message}
         </div>
+      )}
+
+      {completedCampaigns.length >= 2 && (
+        <section className="surface-card rounded-3xl p-5 sm:p-6">
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-peach">
+            Compare any server campaigns
+          </div>
+          <p className="mt-1 text-sm text-text-secondary">
+            Pick any baseline and candidate campaign from your registered MCP servers to compare findings side by side.
+          </p>
+          <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-text-muted">Baseline Campaign</span>
+              <select
+                value={selectedBaseline}
+                onChange={(e) => setBaselineId(e.target.value)}
+                className="input-field w-full rounded-xl px-3.5 py-2.5 font-mono text-xs"
+              >
+                {completedCampaigns.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.serverVersion.server.name} · {c.serverVersion.versionName} ({c.passedChecks}/{c.totalChecks})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-text-muted">Candidate Campaign</span>
+              <select
+                value={selectedCandidate}
+                onChange={(e) => setCandidateId(e.target.value)}
+                className="input-field w-full rounded-xl px-3.5 py-2.5 font-mono text-xs"
+              >
+                {completedCampaigns.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.serverVersion.server.name} · {c.serverVersion.versionName} ({c.passedChecks}/{c.totalChecks})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              disabled={compareCustom.isPending}
+              onClick={() => compareCustom.mutate()}
+              className="btn-secondary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium disabled:opacity-60"
+            >
+              {compareCustom.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <GitCompare className="h-4 w-4" />
+              )}
+              Compare
+            </button>
+          </div>
+          {compareCustom.isError && (
+            <div className="alert-danger mt-3 rounded-xl border px-3.5 py-2.5 text-xs">
+              {(compareCustom.error as Error).message}
+            </div>
+          )}
+        </section>
       )}
 
       {isLoading ? (
