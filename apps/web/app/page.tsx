@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import { HardlineLogo } from "@/components/shared/hardline-logo";
 import { TrustCore } from "@/components/visuals/trust-core";
 
 const FLOW = [
@@ -48,9 +49,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-30 border-b border-border bg-background/70 backdrop-blur-2xl">
         <div className="flex w-full items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8 xl:px-12">
           <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral font-mono text-sm font-bold text-background shadow-glow">
-              HL
-            </div>
+            <HardlineLogo size={40} />
             <div>
               <span className="block text-base font-semibold leading-none tracking-tight">
                 Hardline

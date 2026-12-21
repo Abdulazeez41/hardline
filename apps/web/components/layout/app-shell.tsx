@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { HardlineLogo } from "@/components/shared/hardline-logo";
 
 const NAV_ITEMS = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -80,9 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen text-text-primary">
       <header className="glass-panel sticky top-0 z-40 flex items-center justify-between px-4 py-3 lg:hidden">
         <Link href="/overview" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral font-mono text-sm font-bold text-background shadow-glow">
-            HL
-          </div>
+          <HardlineLogo size={40} />
           <div>
             <div className="text-base font-semibold leading-none">Hardline</div>
             <div className="mt-1 text-xs text-text-muted leading-none">MCP Security</div>
@@ -127,9 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div>
                 <div className="mb-6 flex items-center justify-between">
                   <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral font-mono text-sm font-bold text-background shadow-glow">
-                      HL
-                    </div>
+                    <HardlineLogo size={40} />
                     <div>
                       <div className="text-base font-semibold leading-none">Hardline</div>
                       <div className="mt-1 text-xs text-text-muted leading-none">MCP Security</div>
@@ -176,9 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="glass-panel flex h-full flex-col justify-between rounded-3xl p-5">
             <div>
               <Link href="/" className="mb-7 flex items-center gap-3 px-1 py-1">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-coral font-mono text-sm font-bold text-background shadow-glow">
-                  HL
-                </div>
+                <HardlineLogo size={44} />
                 <div>
                   <div className="text-base font-semibold leading-none">Hardline</div>
                   <div className="mt-1.5 text-xs text-text-muted leading-none">
