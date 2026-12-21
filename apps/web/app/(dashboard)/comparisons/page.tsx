@@ -1,8 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, GitCompare, Plus } from "lucide-react";
-import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, GitCompare, Loader2, Play } from "lucide-react";
 import { StatusBadge } from "@/components/shared/status-badge";
 
 interface ComparisonRow {
@@ -28,27 +27,70 @@ interface ComparisonRow {
 }
 
 export default function ComparisonsPage() {
+  const qc = useQueryClient();
   const { data, isLoading } = useQuery<{ comparisons: ComparisonRow[] }>({
     queryKey: ["comparisons"],
     queryFn: async () => (await fetch("/api/comparisons")).json(),
+  });
+
+  const demoAudit = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/demo/run-audit", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Demo audit failed");
+      return json;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["comparisons"] });
+      qc.invalidateQueries({ queryKey: ["campaigns"] });
+      qc.invalidateQueries({ queryKey: ["findings"] });
+      qc.invalidateQueries({ queryKey: ["servers"] });
+    },
   });
 
   const comparisons = data?.comparisons ?? [];
 
   return (
     <div className="space-y-8">
-      <div>
-        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-peach">
-          Posture delta
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-peach">
+            Posture delta
+          </div>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+            Security Posture Comparisons
+          </h1>
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-text-secondary">
+            Compare insecure vs. hardened server versions deterministically to verify resolved
+            findings and pass-rate improvements.
+          </p>
         </div>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-          Security Posture Comparisons
-        </h1>
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-text-secondary">
-          Compare insecure vs. hardened server versions deterministically to verify resolved
-          findings and pass-rate improvements.
-        </p>
+
+        <button
+          type="button"
+          disabled={demoAudit.isPending}
+          onClick={() => demoAudit.mutate()}
+          className="btn-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm disabled:opacity-60"
+        >
+          {demoAudit.isPending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Running v1 → v2 Audit…
+            </>
+          ) : (
+            <>
+              <Play className="h-4 w-4" />
+              Run VaultNotes Demo
+            </>
+          )}
+        </button>
       </div>
+
+      {demoAudit.isError && (
+        <div className="alert-danger rounded-2xl border px-4 py-3 text-sm">
+          {(demoAudit.error as Error).message}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="surface-card rounded-3xl p-10 text-base text-text-muted">
@@ -61,16 +103,27 @@ export default function ComparisonsPage() {
           </div>
           <h2 className="mt-4 text-xl font-semibold">No comparisons yet</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-text-secondary">
-            Run the VaultNotes defensive demo from Overview to generate a live v1-insecure vs
-            v2-hardened posture comparison.
+            Run the VaultNotes defensive demo to generate a live v1-insecure vs v2-hardened posture
+            comparison right here.
           </p>
-          <Link
-            href="/overview"
-            className="btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm"
+          <button
+            type="button"
+            disabled={demoAudit.isPending}
+            onClick={() => demoAudit.mutate()}
+            className="btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm disabled:opacity-60"
           >
-            <Plus className="h-4 w-4" />
-            Run VaultNotes Demo
-          </Link>
+            {demoAudit.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Running v1 → v2 Audit…
+              </>
+            ) : (
+              <>
+                <Play className="h-4 w-4" />
+                Run VaultNotes Demo
+              </>
+            )}
+          </button>
         </div>
       ) : (
         <div className="space-y-6">
