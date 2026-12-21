@@ -1,0 +1,41 @@
+{
+  "name": "hardline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Discover weaknesses. Validate safeguards. Build trustworthy MCP servers.",
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @hardline/web dev",
+    "build": "pnpm build:packages && pnpm --filter @hardline/vaultnotes-mcp build && pnpm --filter @hardline/edgefetch-mcp build && pnpm --filter @hardline/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter @hardline/web lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "pnpm --filter @hardline/database db:generate",
+    "db:migrate": "pnpm --filter @hardline/database db:migrate",
+    "db:seed": "pnpm --filter @hardline/database db:seed",
+    "demo:vaultnotes:v1": "pnpm --filter @hardline/vaultnotes-mcp start:v1",
+    "demo:vaultnotes:v2": "pnpm --filter @hardline/vaultnotes-mcp start:v2",
+    "demo:edgefetch:v1": "pnpm --filter @hardline/edgefetch-mcp start:v1",
+    "demo:edgefetch:v2": "pnpm --filter @hardline/edgefetch-mcp start:v2",
+    "build:packages": "pnpm --filter @hardline/shared build && pnpm --filter @hardline/database build && pnpm --filter @hardline/security-engine build && pnpm --filter @hardline/mcp-core build && pnpm --filter @hardline/ai build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma",
+      "sharp"
+    ]
+  }
+}
